@@ -1,0 +1,22 @@
+name: Engine watch
+# Watches the ATH engine from outside Cloudflare (watch/engine-watch.mjs). Public health addresses only, no secret.
+# GitHub starts scheduled runs late and skips many: in December these came about every 4 to 8 hours, not every 30 minutes.
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: engine-watch
+  cancel-in-progress: false
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: node watch/engine-watch.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
