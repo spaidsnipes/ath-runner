@@ -330,6 +330,15 @@ async function gate(op, body = {}) {
   if (!r.ok) throw new Error(`gate ${op} ${r.status}: ${t.slice(0, 200)}`);
   return t ? JSON.parse(t) : null;
 }
+/** The Office's breaker shows this check-in, so nobody has to open a page to see the runner is alive. Never stops a run. */
+async function tellOffice(info) {
+  try {
+    const u = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, t = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+    const j = await (await fetch(u + "&audience=ath-office", { headers: { authorization: "Bearer " + t } })).json();
+    const r = await fetch("https://mission.abovethehilldev.online/api/engine/cloud-checkin", { method: "POST", headers: { authorization: "Bearer " + j.value, "content-type": "application/json", "user-agent": "ath-runner/1" }, body: JSON.stringify(info), signal: AbortSignal.timeout(15000) });
+    log("office check-in", r.status);
+  } catch (e) { log("office check-in failed:", String(e?.message || e).slice(0, 120)); }
+}
 function ioFor(job, dir) {
   return {
     dir,
@@ -373,7 +382,9 @@ async function work(minutes) {
 
 const argv = process.argv.slice(2);
 if (argv[0] === "--peek") {
-  const hb = await gate("heartbeat");
+  let hb;
+  try { hb = await gate("heartbeat"); } catch (e) { await tellOffice({ ok: false, status: Number(/ (\d{3}):/.exec(e.message)?.[1]) || null }); throw e; }
+  await tellOffice({ ok: true, waiting: hb.waiting });
   log(`runner checked in · waiting=${hb.waiting} · away_mode=${hb.away_mode}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `waiting=${hb.away_mode ? hb.waiting : 0}\n`);
 } else if (argv[0] === "--work") {
