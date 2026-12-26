@@ -16,7 +16,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeStudiosRender } from "./studios-render.mjs";
 
-const GATE = "https://zrzaifaxecwgpfrqctkp.supabase.co/functions/v1/ath-runner";
+const GATE = "https://rcaksuhlnnbeyziwgxne.supabase.co/functions/v1/ath-runner";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FONT = process.env.ATH_FONT || "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf";
 const CHROME = process.env.ATH_CHROME || "google-chrome";
